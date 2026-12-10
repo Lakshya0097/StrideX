@@ -12,8 +12,15 @@ frontend/.env.local
 
 # Env & IDE
 .env
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env.*
+!frontend/.env.example
 .idea/
 *.iml
 .vscode/
 .DS_Store
+Thumbs.db
