@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteActivityById, fetchActivities } from '../api/client';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { IconHistory, IconUpload } from '../components/Icons';
 
 export default function HistoryPage() {
@@ -9,6 +10,8 @@ export default function HistoryPage() {
   const [sort, setSort] = useState('activityDate,desc');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async (targetPage = page, targetSort = sort) => {
     setLoading(true);
@@ -27,12 +30,26 @@ export default function HistoryPage() {
     load(page, sort);
   }, [load, page, sort]);
 
-  async function handleDelete(id) {
+  async function confirmDelete() {
+    if (!pendingDelete) {
+      return;
+    }
+    setDeleting(true);
+    setError('');
     try {
-      await deleteActivityById(id);
-      load(page, sort);
+      await deleteActivityById(pendingDelete.id);
+      const deletingOnlyRowOnLaterPage = pageData?.content?.length === 1 && page > 0;
+      setPendingDelete(null);
+      if (deletingOnlyRowOnLaterPage) {
+        setPage((p) => Math.max(0, p - 1));
+      } else {
+        await load(page, sort);
+      }
     } catch (err) {
       setError(err.message || 'Failed to delete activity');
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -128,7 +145,7 @@ export default function HistoryPage() {
                           <button
                             type="button"
                             className="btn btn-danger"
-                            onClick={() => handleDelete(act.id)}
+                            onClick={() => setPendingDelete(act)}
                           >
                             Delete
                           </button>
@@ -166,6 +183,20 @@ export default function HistoryPage() {
           </>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete Activity"
+        message={
+          pendingDelete
+            ? `Are you sure you want to permanently delete "${pendingDelete.title}" (${pendingDelete.distanceKm.toFixed(2)} km)? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete Activity"
+        loading={deleting}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
