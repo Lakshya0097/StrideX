@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { IconHistory, IconRoute, IconTrend, IconUpload } from './Icons';
+import logo from '../utils/logo.png';
+import { IconHistory, IconTrend, IconUpload } from './Icons';
 
 export default function Navbar() {
   const { athlete, logout } = useAuth();
@@ -14,9 +15,7 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <NavLink to="/" className="brand">
-        <span className="brand-mark">
-          <IconRoute size={16} />
-        </span>
+        <img src={logo} alt="StrideX logo" className="brand-logo" />
         Stride<span>X</span>
       </NavLink>
 
