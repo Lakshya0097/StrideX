@@ -17,7 +17,11 @@ Full-stack running analytics and race-time prediction web application built with
 
 ## Features
 
-- **Authentication**: Athlete registration & login with BCrypt password hashing and stateless HS256 JWT (`GET /api/v1/athlete/me`).
+- **Authentication**: Athlete registration & login with BCrypt password hashing, password strength validation (`8+` chars with upper/lowercase + digit), in-memory per-IP login rate limiting (`5` attempts / `60s`), and stateless HS256 JWT (`GET /api/v1/athlete/me`). Fail-fast startup rejects missing or `< 32`-byte `JWT_SECRET`.
+- **Security Tradeoffs (JWT Storage & Rate Limiter)**:
+  - **JWT in `localStorage`**: Chosen for simplicity across cross-origin Vercel + Render deployments. Tradeoff: tokens in `localStorage` are readable by JavaScript if an XSS vulnerability exists; a production hardening upgrade would store the JWT in an `httpOnly`, `Secure`, `SameSite` cookie paired with CSRF protection.
+  - **In-memory Login Rate Limiter**: `LoginRateLimiter` tracks sliding-window attempts in memory per JVM instance (and reads `X-Forwarded-For`, which assumes deployment behind a trusted proxy). It resets on restart and does not share state across multiple backend instances (which would require Redis).
+- **Database Migrations (Flyway)**: Schema is versioned in `backend/src/main/resources/db/migration/V1__init.sql` with `spring.jpa.hibernate.ddl-auto=validate` on MySQL.
 - **GPX Upload & Parsing**: Multipart `.gpx` upload (5 MB limit) parsing `<trkpt lat lon>` with `<ele>` and `<time>`, rejecting malformed or oversized files with structured JSON errors.
 - **Metrics Engine**: Great-circle distance via the **Haversine formula**, duration, average pace (`/km`), and cumulative positive elevation gain.
 - **Riegel Predictions & Pace Zones**: Predicts **5K**, **10K**, and **Half Marathon** finish times using Pete Riegel's formula `T2 = T1 * (D2 / D1)^1.06`, plus 5 training pace zones, persisted per activity (`"this run"`) and aggregated across recent history (`"based on your history"` via `GET /api/v1/athlete/me/predictions` and `/trend`).
