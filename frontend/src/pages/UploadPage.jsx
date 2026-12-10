@@ -74,7 +74,7 @@ export default function UploadPage() {
         </div>
 
         <p className="muted" style={{ marginTop: 0, marginBottom: '1.5rem' }}>
-          Upload your running activity in GPX format to compute Haversine distance, elevation profile, route map, and Riegel race predictions.
+          Upload your running activity in GPX format
         </p>
 
         {error && (
