@@ -19,7 +19,7 @@ export default function Navbar() {
         Stride<span>X</span>
       </NavLink>
 
-      {athlete ? (
+      {athlete && (
         <nav className="nav-links" aria-label="Main navigation">
           <NavLink to="/upload">
             <IconUpload size={15} />
@@ -37,10 +37,6 @@ export default function Navbar() {
           <button type="button" className="btn btn-secondary" onClick={handleLogout}>
             Logout
           </button>
-        </nav>
-      ) : (
-        <nav className="nav-links" aria-label="Guest navigation">
-          <NavLink to="/login">Sign In</NavLink>
         </nav>
       )}
     </header>

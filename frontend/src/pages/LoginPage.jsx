@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { IconMountain, IconRoute, IconShield, IconTrend } from '../components/Icons';
 import { useAuth } from '../context/AuthContext';
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
@@ -65,62 +64,28 @@ export default function LoginPage() {
     <div className="container">
       <div className="auth-shell">
         <section className="auth-intro">
-          <div className="eyebrow">
-            <IconRoute size={14} />
-            GPX Telemetry &amp; Race Projections
-          </div>
           <h1 className="hero-title">
-            Every run, measured with <span className="editorial-serif" style={{ color: 'var(--accent)', fontStyle: 'italic' }}>precision.</span>
+            Turn your runs into <span style={{ color: 'var(--accent)' }}>race predictions</span>
           </h1>
-          <p className="muted" style={{ fontSize: '1rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-            Upload raw GPX tracks to calculate Haversine distance, positive elevation gain, interactive route maps, and Riegel race-time forecasts anchored to your training history.
+          <p className="muted" style={{ fontSize: '1rem', lineHeight: 1.6, marginBottom: '1.35rem' }}>
+            Upload a GPX file from your watch or phone and see your distance, pace, elevation and route. StrideX also estimates what you could run for a 5K, 10K or half marathon.
           </p>
 
-          <div className="grid-3">
-            <div className="stat-box card">
-              <div className="stat-label">
-                <IconRoute size={14} />
-                Distance
-              </div>
-              <div className="stat-value stat-value-accent" style={{ fontSize: '1.15rem' }}>
-                Haversine GPS
-              </div>
-            </div>
-            <div className="stat-box card">
-              <div className="stat-label">
-                <IconMountain size={14} />
-                Elevation
-              </div>
-              <div className="stat-value" style={{ fontSize: '1.15rem' }}>
-                Gain &amp; Profile
-              </div>
-            </div>
-            <div className="stat-box card">
-              <div className="stat-label">
-                <IconTrend size={14} />
-                Predictions
-              </div>
-              <div className="stat-value" style={{ fontSize: '1.15rem' }}>
-                5K / 10K / Half
-              </div>
-            </div>
-          </div>
+          <ul className="auth-feature-list">
+            <li>Distance and pace</li>
+            <li>Elevation and route map</li>
+            <li>Race time predictions</li>
+          </ul>
         </section>
 
         <section className="card auth-card">
-          <div className="row-between" style={{ marginBottom: '0.75rem' }}>
-            <h2 style={{ margin: 0, fontSize: '1.5rem' }}>
-              {mode === 'login' ? 'Sign in to StrideX' : 'Create Athlete Account'}
-            </h2>
-            <span className="pill pill-success">
-              <IconShield size={13} />
-              JWT + BCrypt
-            </span>
-          </div>
+          <h2 style={{ margin: '0 0 0.45rem', fontSize: '1.5rem' }}>
+            {mode === 'login' ? 'Sign in to StrideX' : 'Create Athlete Account'}
+          </h2>
           <p className="muted" style={{ marginTop: 0, marginBottom: '1.25rem', fontSize: '0.92rem' }}>
             {mode === 'login'
-              ? 'Access your uploaded runs, pace zones, and historical race projections.'
-              : 'Create an account to start analyzing your GPX runs.'}
+              ? 'Sign in to see your runs and predictions.'
+              : 'Create an account to save your runs and predictions.'}
           </p>
 
           {error && (
@@ -153,7 +118,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="runner@example.com"
+                placeholder="you@example.com"
               />
             </div>
 
