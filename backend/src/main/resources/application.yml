@@ -30,6 +30,10 @@ app:
   gpx:
     max-file-bytes: 5242880
 
+stridex:
+  prediction:
+    history-size: ${PREDICTION_HISTORY_SIZE:10}
+
 management:
   endpoints:
     web:

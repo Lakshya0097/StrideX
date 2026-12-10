@@ -100,6 +100,7 @@ class StrideXIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Cubbon Park 5K"))
+                .andExpect(jsonPath("$.prediction.basisLabel").value("this run"))
                 .andExpect(jsonPath("$.prediction.predicted5kSeconds").isNumber())
                 .andExpect(jsonPath("$.prediction.trainingPaceZones.length()").value(5));
 
@@ -118,5 +119,99 @@ class StrideXIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Cubbon Park 5K"));
+    }
+
+    @Test
+    void historicalPredictionsAndTrendPickBestActivityAndEnforceIsolation() throws Exception {
+        // Unauthenticated calls return 401
+        mockMvc.perform(get("/api/v1/athlete/me/predictions"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/athlete/me/trend"))
+                .andExpect(status().isUnauthorized());
+
+        String tokenA = registerAndGetToken("Runner A", "runner.a@example.com");
+        String tokenB = registerAndGetToken("Runner B", "runner.b@example.com");
+
+        // Athlete with zero runs gets 404 on predictions and empty trend
+        mockMvc.perform(get("/api/v1/athlete/me/predictions")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+        mockMvc.perform(get("/api/v1/athlete/me/trend")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Upload slower run first (5 km in 30:00)
+        long slowRunId = uploadSampleGpx(tokenA, "Slow 5K", "2026-06-01T06:00:00Z", "2026-06-01T06:30:00Z");
+        // Upload faster run second (5 km in 20:00)
+        long fastRunId = uploadSampleGpx(tokenA, "Fast 5K", "2026-06-05T06:00:00Z", "2026-06-05T06:20:00Z");
+
+        assertThat(fastRunId).isNotEqualTo(slowRunId);
+
+        mockMvc.perform(get("/api/v1/athlete/me/predictions")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.basisLabel").value("based on your history"))
+                .andExpect(jsonPath("$.basisActivityId").value(fastRunId))
+                .andExpect(jsonPath("$.basisActivityTitle").value("Fast 5K"))
+                .andExpect(jsonPath("$.activitiesConsidered").value(2))
+                .andExpect(jsonPath("$.predicted5kSeconds").value(1199))
+                .andExpect(jsonPath("$.trainingPaceZones.length()").value(5));
+
+        mockMvc.perform(get("/api/v1/athlete/me/trend")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].activityId").value(slowRunId))
+                .andExpect(jsonPath("$[1].activityId").value(fastRunId));
+
+        // Athlete B cannot see Athlete A's history
+        mockMvc.perform(get("/api/v1/athlete/me/predictions")
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/athlete/me/trend")
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private String registerAndGetToken(String name, String email) throws Exception {
+        String body = """
+                {
+                  "name": "%s",
+                  "email": "%s",
+                  "password": "Password123!"
+                }
+                """.formatted(name, email);
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+    }
+
+    private long uploadSampleGpx(String token, String title, String startIso, String endIso) throws Exception {
+        String gpx = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+                  <trk>
+                    <name>%s</name>
+                    <trkseg>
+                      <trkpt lat="12.9716" lon="77.5946"><ele>900</ele><time>%s</time></trkpt>
+                      <trkpt lat="13.0166" lon="77.5946"><ele>910</ele><time>%s</time></trkpt>
+                    </trkseg>
+                  </trk>
+                </gpx>
+                """.formatted(title, startIso, endIso);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "run.gpx", "application/gpx+xml", gpx.getBytes(StandardCharsets.UTF_8));
+        MvcResult result = mockMvc.perform(multipart("/api/v1/activities/upload")
+                        .file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
     }
 }

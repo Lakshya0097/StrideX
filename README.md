@@ -20,7 +20,8 @@ Full-stack running analytics and race-time prediction web application built with
 - **Authentication**: Athlete registration & login with BCrypt password hashing and stateless HS256 JWT (`GET /api/v1/athlete/me`).
 - **GPX Upload & Parsing**: Multipart `.gpx` upload (5 MB limit) parsing `<trkpt lat lon>` with `<ele>` and `<time>`, rejecting malformed or oversized files with structured JSON errors.
 - **Metrics Engine**: Great-circle distance via the **Haversine formula**, duration, average pace (`/km`), and cumulative positive elevation gain.
-- **Riegel Predictions & Pace Zones**: Predicts **5K**, **10K**, and **Half Marathon** finish times using Pete Riegel's formula `T2 = T1 * (D2 / D1)^1.06`, plus 5 training pace zones, persisted atomically with the activity in one `@Transactional` operation.
+- **Riegel Predictions & Pace Zones**: Predicts **5K**, **10K**, and **Half Marathon** finish times using Pete Riegel's formula `T2 = T1 * (D2 / D1)^1.06`, plus 5 training pace zones, persisted per activity (`"this run"`) and aggregated across recent history (`"based on your history"` via `GET /api/v1/athlete/me/predictions` and `/trend`).
+- **Historical Best-of-N Design Note**: `PerformanceProfileService` inspects the athlete's most recent `N` activities (`stridex.prediction.history-size`, default `10`), filters out efforts under `1 km` or `5 minutes`, and selects the fastest equivalent 5K effort as the fitness basis. Choosing best-of-N is deliberately optimistic (reflecting peak current fitness rather than easy recovery jogs); alternatives include averaging the top 3 efforts or applying exponential recency weighting.
 - **Paginated Activity History**: Sortable & paginated history (`GET /api/v1/activities`) with JPA auditing (`createdAt`, `updatedAt`), global `@RestControllerAdvice` error handling, and SLF4J logging.
 
 ## API Endpoints
@@ -30,6 +31,8 @@ Full-stack running analytics and race-time prediction web application built with
 | `POST` | `/api/v1/auth/register` | Public | Register athlete and return JWT |
 | `POST` | `/api/v1/auth/login` | Public | Authenticate athlete and return JWT |
 | `GET` | `/api/v1/athlete/me` | Bearer | Current authenticated athlete profile |
+| `GET` | `/api/v1/athlete/me/predictions` | Bearer | History-based race predictions and pace zones (best-of-N) |
+| `GET` | `/api/v1/athlete/me/trend` | Bearer | Chronological equivalent-5K performance trend series |
 | `POST` | `/api/v1/activities/upload` | Bearer | Upload `.gpx` file, compute metrics & predictions |
 | `GET` | `/api/v1/activities` | Bearer | Paginated, sortable list of athlete activities |
 | `GET` | `/api/v1/activities/{id}` | Bearer | Single activity metrics, predictions & pace zones |
