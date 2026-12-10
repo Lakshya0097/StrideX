@@ -1,36 +1,36 @@
 # StrideX
 
-A running analytics app I built to learn full-stack development with a real use case. You upload a GPX file from a run, and StrideX works out your distance, pace and elevation gain, draws the route on a map, and predicts what you could run over 5K, 10K and a half marathon.
+StrideX is a running web app. You upload a GPX file from a run and it shows your distance, pace and elevation gain, draws the route on a map, and guesses what time you could run for 5K, 10K and a half marathon.
 
-**Live demo:** [add your Vercel link](https://your-stridex-app.vercel.app) (the backend runs on Render's free tier, so the first request after a quiet period can take around a minute to wake up)
+Live demo: add your Vercel link here (the backend is on Render's free plan, so the first load can take about a minute)
 
 ![Results page](docs/screenshots/stridex-results-map.png)
 
-## Why I built it
+## Why I made this
 
-[Write 2 to 3 honest sentences here in your own words. For example: why you picked running, what you wanted to practise (Spring Security, JWT, working with raw GPS data), and what you were curious about. Delete this line when done.]
+[Write 2 or 3 lines about why you made it, in your own words.]
 
 ## What it does
 
-- Sign up and log in (passwords hashed with BCrypt, sessions use JWT)
-- Upload a `.gpx` file and get distance, average pace, elevation gain and a route map with an elevation profile
-- See predicted 5K, 10K and half marathon times, plus five training pace zones
-- Get predictions based on your recent history, not just the one run you uploaded, and see a trend chart of your fitness over time
-- Browse, sort and delete past activities (paginated)
+- Register and login (passwords are hashed with BCrypt, login uses JWT)
+- Upload a .gpx file and see distance, average pace, elevation gain, a route map and an elevation chart
+- Shows predicted 5K, 10K and half marathon times and 5 training pace zones
+- Predictions use your recent runs, not only the one you just uploaded, and there is a chart of how your fitness changes over time
+- Activity history with pagination, sorting and delete
 
 | Login | Upload and results | History and trend |
 | :---: | :---: | :---: |
 | ![](docs/screenshots/stridex-auth.png) | ![](docs/screenshots/stridex-results-map.png) | ![](docs/screenshots/stridex-profile-trend.png) |
 
-## Tech stack
+## Tech used
 
-- **Backend:** Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway
-- **Database:** MySQL 8 (Docker locally), TiDB Cloud Serverless in production
-- **Frontend:** React 19, Vite, React Router, Leaflet, Recharts
-- **Testing:** JUnit 5, Mockito, MockMvc, Testcontainers (MySQL), Vitest, React Testing Library
-- **Other:** Docker Compose, GitHub Actions
+- Backend: Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway
+- Database: MySQL 8 (Docker for local), TiDB Cloud for the deployed version
+- Frontend: React 19, Vite, React Router, Leaflet, Recharts
+- Tests: JUnit 5, Mockito, MockMvc, Testcontainers, Vitest
+- Other: Docker Compose, GitHub Actions
 
-## How it works
+## How it is built
 
 ```mermaid
 flowchart LR
@@ -43,21 +43,21 @@ flowchart LR
     SVC --> DB[(MySQL / TiDB)]
 ```
 
-The parts I found most interesting to build:
+A few things in the code that I want to explain:
 
-**Distance from GPS points.** I use the Haversine formula to get the distance between consecutive trackpoints and add them up. It treats the Earth as a sphere, which is accurate enough for running, but noisy GPS data can make the total read slightly high.
+**Distance.** The distance between each pair of GPS points is calculated with the Haversine formula and then added up. It assumes the Earth is a perfect sphere, which is good enough for running, but GPS noise can make the total a bit too high.
 
-**Race predictions.** I use the Riegel formula, `T2 = T1 * (D2 / D1)^1.06`. For each recent run I work out an equivalent 5K time and take the best one as a rough measure of current fitness. Taking the best effort is optimistic on purpose, so slow recovery runs don't drag the prediction down. Averaging the top few runs would be a more cautious alternative. Riegel is also less reliable for very short and very long distances.
+**Predictions.** I use the Riegel formula: `T2 = T1 * (D2 / D1)^1.06`. For each recent run it works out an equivalent 5K time and takes the best one. Using the best one is optimistic, but it stops slow easy runs from making the prediction worse. Another option would be averaging the top few runs. Riegel is also not very accurate for very short or very long distances.
 
-**Parsing untrusted files.** GPX files are XML, so the parser has external entities and DTDs turned off to prevent XXE attacks. It also rejects empty files, files over 5 MB, bad coordinates and out-of-order timestamps.
+**GPX upload safety.** GPX is XML, so the parser has external entities and DTDs turned off to block XXE attacks. It also rejects empty files, files over 5 MB, bad coordinates and timestamps that go backwards.
 
-**Avoiding N+1 queries.** Activities and their predictions are loaded together with `@EntityGraph`, so listing a page of activities does not fire one extra query per row.
+**N+1 queries.** The activity list loads each activity together with its prediction using `@EntityGraph`, so it does not run an extra query for every row.
 
-**Route downsampling.** A marathon file can have over 10,000 points. I cut it down to at most 500 evenly spaced points (keeping the start and end) before sending it to the map, so responses stay small.
+**Route points.** A marathon file can have 10,000+ points, so the route is reduced to at most 500 points before it is sent to the map.
 
-## Running it
+## Run it
 
-### With Docker (easiest)
+With Docker:
 
 ```bash
 git clone https://github.com/<your-username>/stridex.git
@@ -65,11 +65,9 @@ cd stridex
 docker compose up --build
 ```
 
-Then open http://localhost:5173. The API health check is at http://localhost:8080/actuator/health.
+Open http://localhost:5173 for the app and http://localhost:8080/actuator/health for the API health check.
 
-### Without Docker
-
-You need Java 21, Maven, Node 20+ and a local MySQL 8.
+Without Docker (needs Java 21, Maven, Node 20+ and MySQL 8):
 
 ```bash
 # backend
@@ -77,7 +75,7 @@ cd backend
 export DB_URL="jdbc:mysql://localhost:3306/stridex?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
 export DB_USERNAME="root"
 export DB_PASSWORD="your_password"
-export JWT_SECRET="use-a-random-string-of-at-least-32-characters"
+export JWT_SECRET="any-random-string-at-least-32-characters-long"
 mvn spring-boot:run
 
 # frontend (new terminal)
@@ -87,59 +85,59 @@ npm install
 npm run dev
 ```
 
-### Tests
+Tests:
 
 ```bash
-cd backend && mvn test        # needs Docker running for the Testcontainers MySQL test
+cd backend && mvn test      # Docker must be running for the Testcontainers test
 cd frontend && npm test && npm run lint
 ```
 
-### Configuration
+Environment variables:
 
-| Variable | Purpose |
+| Variable | What it is for |
 | :--- | :--- |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Database connection |
-| `JWT_SECRET` | Signing key, at least 32 bytes (the app refuses to start without it) |
-| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins |
-| `PREDICTION_HISTORY_SIZE` | How many recent runs are used for predictions (default 10) |
-| `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` / `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | Login rate limit (default 5 per 60 s) |
-| `VITE_API_BASE_URL` | API address used by the frontend |
+| DB_URL, DB_USERNAME, DB_PASSWORD | Database connection |
+| JWT_SECRET | Key used to sign tokens, at least 32 bytes (app will not start without it) |
+| CORS_ALLOWED_ORIGINS | Frontend URLs that are allowed to call the API |
+| PREDICTION_HISTORY_SIZE | How many recent runs are used for predictions (default 10) |
+| LOGIN_RATE_LIMIT_MAX_ATTEMPTS, LOGIN_RATE_LIMIT_WINDOW_SECONDS | Login limit per IP (default 5 per 60 seconds) |
+| VITE_API_BASE_URL | API URL used by the frontend |
 
 ## API
 
-| Method | Path | Auth | What it does |
+| Method | Path | Login needed | What it does |
 | :--- | :--- | :--- | :--- |
-| POST | `/api/v1/auth/register` | No | Create an account |
-| POST | `/api/v1/auth/login` | No | Log in (rate limited per IP) |
-| GET | `/api/v1/athlete/me` | Yes | Current user |
-| GET | `/api/v1/athlete/me/predictions` | Yes | Predictions and pace zones from recent history |
-| GET | `/api/v1/athlete/me/trend` | Yes | Equivalent 5K times over time |
-| POST | `/api/v1/activities/upload` | Yes | Upload a GPX file |
-| GET | `/api/v1/activities` | Yes | List activities (paginated, sortable) |
-| GET | `/api/v1/activities/{id}` | Yes | One activity with route and predictions |
-| DELETE | `/api/v1/activities/{id}` | Yes | Delete an activity |
+| POST | /api/v1/auth/register | No | Create account |
+| POST | /api/v1/auth/login | No | Login (rate limited) |
+| GET | /api/v1/athlete/me | Yes | Current user |
+| GET | /api/v1/athlete/me/predictions | Yes | Predictions and pace zones from recent runs |
+| GET | /api/v1/athlete/me/trend | Yes | Equivalent 5K times over time |
+| POST | /api/v1/activities/upload | Yes | Upload a GPX file |
+| GET | /api/v1/activities | Yes | List activities (pages, sorting) |
+| GET | /api/v1/activities/{id} | Yes | One activity with route and predictions |
+| DELETE | /api/v1/activities/{id} | Yes | Delete an activity |
 
-## Deployment notes
+## Deployment
 
-I deployed the database on TiDB Cloud Serverless, the backend on Render and the frontend on Vercel. A few things that matter if you do the same:
+Database on TiDB Cloud, backend on Render, frontend on Vercel, all free plans.
 
-- TiDB uses port 4000 and needs TLS, so the JDBC URL looks like `jdbc:mysql://<host>:4000/stridex?sslMode=VERIFY_IDENTITY&serverTimezone=UTC`
-- Flyway creates the schema on an empty database, and Hibernate only validates it (`JPA_DDL_AUTO=validate`)
-- Set `CORS_ALLOWED_ORIGINS` to your exact Vercel URL and `VITE_API_BASE_URL` to your Render URL
+- TiDB uses port 4000 and needs TLS: `jdbc:mysql://<host>:4000/stridex?sslMode=VERIFY_IDENTITY&serverTimezone=UTC`
+- Flyway creates the tables on an empty database and Hibernate only checks them (`JPA_DDL_AUTO=validate`)
+- Set `CORS_ALLOWED_ORIGINS` to the Vercel URL and `VITE_API_BASE_URL` to the Render URL
 
-## Known limitations
+## Limitations
 
-- The JWT is stored in `localStorage`. That is simple and works across Vercel and Render, but it is exposed if there is ever an XSS bug. An `httpOnly` cookie would be safer.
-- The login rate limiter lives in memory, so it resets on restart and would not work across multiple instances without something like Redis.
-- GPS elevation is noisy, so elevation gain can read a bit high.
-- Riegel is a rough model. Predictions are estimates, not guarantees.
+- The JWT is kept in localStorage. It is simple, but it is exposed if there is an XSS bug. An httpOnly cookie would be safer.
+- The login rate limiter is stored in memory, so it resets when the server restarts.
+- GPS elevation is noisy, so elevation gain can be a bit high.
+- Predictions are only estimates.
 
-## What I'd do next
+## Things I want to add
 
-- Smooth GPS noise before calculating distance and elevation
-- Move to cookie-based auth
-- Add a per-kilometre split table on the results page
-- Try fitting a personal Riegel exponent per athlete instead of the fixed 1.06
+- Smooth the GPS data
+- Cookie based login
+- Per kilometre splits on the results page
+- A personal Riegel exponent for each user instead of fixed 1.06
 
 ## License
 
