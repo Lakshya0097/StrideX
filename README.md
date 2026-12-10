@@ -20,7 +20,7 @@ I run and wanted to see what I could do with the data from my own runs. Apps lik
 
 | Login | Upload and results | History and trend |
 | :---: | :---: | :---: |
-| ![](Auth.png) | ![](upload.png) | ![](performance.png) |
+| ![](Auth.png) | ![](upload.png) | ![](profile.png) |
 
 ## Tech used
 
