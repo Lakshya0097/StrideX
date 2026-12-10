@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { uploadGpxActivity } from '../api/client';
+import { IconDownload, IconUpload } from '../components/Icons';
 
 const SAMPLE_GPX = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="StrideX Sample" xmlns="http://www.topografix.com/GPX/1/1">
@@ -55,19 +56,32 @@ export default function UploadPage() {
 
   return (
     <div className="container">
-      <div className="card" style={{ maxWidth: 680, margin: '0 auto' }}>
-        <div className="row-between" style={{ marginBottom: '0.75rem' }}>
-          <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Upload GPX Activity</h1>
+      <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
+        <div className="row-between" style={{ marginBottom: '0.5rem' }}>
+          <div>
+            <div className="eyebrow">
+              <IconUpload size={14} />
+              GPX Analysis
+            </div>
+            <h1 className="page-title" style={{ marginTop: 0 }}>
+              Upload Activity
+            </h1>
+          </div>
           <button type="button" className="btn btn-secondary" onClick={handleDownloadSample}>
+            <IconDownload size={15} />
             Download Sample GPX
           </button>
         </div>
 
-        <p className="muted" style={{ marginTop: 0, marginBottom: '1.25rem' }}>
-          We parse GPS trackpoints (<code>lat</code>, <code>lon</code>, <code>ele</code>, <code>time</code>), compute Haversine distance, average pace, and elevation gain, and persist Riegel race predictions &amp; training pace zones in one transaction.
+        <p className="muted" style={{ marginTop: 0, marginBottom: '1.5rem' }}>
+          Upload your running activity in GPX format to compute Haversine distance, elevation profile, route map, and Riegel race predictions.
         </p>
 
-        {error && <div className="alert-error">{error}</div>}
+        {error && (
+          <div className="alert-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -83,15 +97,25 @@ export default function UploadPage() {
 
           <div className="form-group">
             <label htmlFor="gpx-file">GPX File (.gpx, max 5 MB)</label>
-            <input
-              id="gpx-file"
-              type="file"
-              accept=".gpx,application/gpx+xml,application/xml,text/xml"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-            />
+            <div className="dropzone">
+              <IconUpload size={22} />
+              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                {file ? file.name : 'Choose a .gpx track file'}
+              </span>
+              <span className="muted" style={{ fontSize: '0.82rem' }}>
+                Requires at least 2 trackpoints with timestamps
+              </span>
+              <input
+                id="gpx-file"
+                type="file"
+                accept=".gpx,application/gpx+xml,application/xml,text/xml"
+                onChange={(e) => setFile(e.target.files?.[0] || null)}
+              />
+            </div>
           </div>
 
           <button type="submit" className="btn btn-primary" disabled={uploading}>
+            <IconUpload size={16} />
             {uploading ? 'Analyzing GPX...' : 'Upload & Predict Race Times'}
           </button>
         </form>

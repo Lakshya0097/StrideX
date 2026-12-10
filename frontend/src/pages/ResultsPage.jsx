@@ -12,6 +12,7 @@ import {
   YAxis
 } from 'recharts';
 import { fetchActivityById } from '../api/client';
+import { IconClock, IconMountain, IconRoute, IconTrend } from '../components/Icons';
 
 function FitRouteBounds({ positions }) {
   const map = useMap();
@@ -73,19 +74,23 @@ export default function ResultsPage() {
     }));
 
   return (
-    <div className="container" style={{ display: 'grid', gap: '1.25rem' }}>
-      <div className="card">
+    <div className="container page-stack">
+      <section className="card">
         <div className="row-between">
           <div>
-            <span className="pill">Activity #{activity.id}</span>
-            <h1 style={{ margin: '0.45rem 0 0.2rem' }}>{activity.title}</h1>
-            <p className="muted" style={{ margin: 0 }}>
+            <div className="eyebrow">
+              <IconRoute size={14} />
+              Activity Analysis &bull; #{activity.id}
+            </div>
+            <h1 className="page-title">{activity.title}</h1>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
               {new Date(activity.activityDate).toLocaleString()} &bull; {activity.trackPointCount} trackpoints
               {activity.sourceFilename ? ` • ${activity.sourceFilename}` : ''}
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <Link to="/profile" className="btn btn-secondary">
+              <IconTrend size={15} />
               History Predictions
             </Link>
             <Link to="/upload" className="btn btn-secondary">
@@ -97,33 +102,51 @@ export default function ResultsPage() {
           </div>
         </div>
 
-        <div className="grid-3" style={{ marginTop: '1.25rem' }}>
-          <div className="stat-box">
-            <div className="stat-label">Distance (Haversine)</div>
-            <div className="stat-value">{activity.distanceKm.toFixed(2)} km</div>
+        <div className="grid-4" style={{ marginTop: '1.35rem' }}>
+          <div className="stat-box stat-box-featured">
+            <div className="stat-label">
+              <IconRoute size={13} />
+              Distance (Haversine)
+            </div>
+            <div className="stat-value stat-value-accent">{activity.distanceKm.toFixed(2)} km</div>
           </div>
           <div className="stat-box">
-            <div className="stat-label">Duration</div>
+            <div className="stat-label">
+              <IconClock size={13} />
+              Duration
+            </div>
             <div className="stat-value">{activity.durationFormatted}</div>
           </div>
           <div className="stat-box">
-            <div className="stat-label">Average Pace</div>
+            <div className="stat-label">
+              <IconTrend size={13} />
+              Average Pace
+            </div>
             <div className="stat-value">{activity.averagePaceFormatted}</div>
           </div>
           <div className="stat-box">
-            <div className="stat-label">Elevation Gain</div>
-            <div className="stat-value">{activity.elevationGainMeters.toFixed(1)} m</div>
+            <div className="stat-label">
+              <IconMountain size={13} />
+              Elevation Gain
+            </div>
+            <div className="stat-value" style={{ color: 'var(--success-text)' }}>
+              +{activity.elevationGainMeters.toFixed(1)} m
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {positions.length >= 2 && (
-        <div className="card">
-          <div className="row-between" style={{ marginBottom: '0.75rem' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Route Map</h2>
-            <span className="muted" style={{ fontSize: '0.85rem' }}>
-              {positions.length} sampled GPS points
-            </span>
+        <section className="card">
+          <div className="row-between" style={{ marginBottom: '0.85rem' }}>
+            <h2 className="section-title">Running Route Map</h2>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="pill pill-success">Start</span>
+              <span className="pill pill-neutral">Finish</span>
+              <span className="muted" style={{ fontSize: '0.84rem' }}>
+                {positions.length} sampled points
+              </span>
+            </div>
           </div>
           <div className="map-container">
             <MapContainer
@@ -136,48 +159,51 @@ export default function ResultsPage() {
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
-              <Polyline positions={positions} pathOptions={{ color: '#38bdf8', weight: 4 }} />
+              <Polyline positions={positions} pathOptions={{ color: '#BF392B', weight: 4, opacity: 0.92 }} />
               <CircleMarker
                 center={positions[0]}
-                radius={6}
-                pathOptions={{ color: '#34d399', fillColor: '#34d399', fillOpacity: 1 }}
+                radius={7}
+                pathOptions={{ color: '#FBF7F1', weight: 2, fillColor: '#4FA879', fillOpacity: 1 }}
               />
               <CircleMarker
                 center={positions[positions.length - 1]}
-                radius={6}
-                pathOptions={{ color: '#f87171', fillColor: '#f87171', fillOpacity: 1 }}
+                radius={7}
+                pathOptions={{ color: '#FBF7F1', weight: 2, fillColor: '#211D1A', fillOpacity: 1 }}
               />
               <FitRouteBounds positions={positions} />
             </MapContainer>
           </div>
-        </div>
+        </section>
       )}
 
       {elevationData.length >= 2 && (
-        <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>Elevation Profile</h2>
-          <div style={{ width: '100%', height: 240 }}>
+        <section className="card">
+          <div className="row-between" style={{ marginBottom: '0.85rem' }}>
+            <h2 className="section-title">Elevation Profile</h2>
+            <span className="pill pill-success">+{activity.elevationGainMeters.toFixed(1)} m gain</span>
+          </div>
+          <div style={{ width: '100%', height: 250 }}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={elevationData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#25324d" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D8CFC2" />
                 <XAxis
                   dataKey="distanceKm"
-                  stroke="#94a3b8"
+                  stroke="#746B61"
                   fontSize={12}
                   tickFormatter={(v) => `${v} km`}
                 />
                 <YAxis
-                  stroke="#94a3b8"
+                  stroke="#746B61"
                   fontSize={12}
                   domain={['auto', 'auto']}
                   tickFormatter={(v) => `${v} m`}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#121a2b',
-                    border: '1px solid #25324d',
+                    backgroundColor: '#FBF7F1',
+                    border: '1px solid #D8CFC2',
                     borderRadius: '8px',
-                    color: '#eef2ff'
+                    color: '#211D1A'
                   }}
                   formatter={(value) => [`${value} m`, 'Elevation']}
                   labelFormatter={(label) => `Distance: ${label} km`}
@@ -185,32 +211,32 @@ export default function ResultsPage() {
                 <Area
                   type="monotone"
                   dataKey="elevationMeters"
-                  stroke="#34d399"
-                  fill="rgba(52, 211, 153, 0.2)"
-                  strokeWidth={2}
+                  stroke="#BF392B"
+                  fill="rgba(191, 57, 43, 0.14)"
+                  strokeWidth={2.25}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
       )}
 
       {prediction && (
         <>
-          <div className="card">
-            <div className="row-between" style={{ marginBottom: '0.75rem' }}>
+          <section className="card">
+            <div className="row-between" style={{ marginBottom: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Riegel Race-Time Predictions</h2>
-                <span className="pill">{prediction.basisLabel || 'this run'}</span>
+                <h2 className="section-title">Riegel Race-Time Predictions</h2>
+                <span className="pill pill-neutral">{prediction.basisLabel || 'this run'}</span>
               </div>
-              <span className="muted" style={{ fontSize: '0.85rem' }}>
+              <span className="muted" style={{ fontSize: '0.84rem' }}>
                 T2 = T1 &times; (D2 / D1)^{prediction.riegelExponent}
               </span>
             </div>
             <div className="grid-3">
-              <div className="stat-box">
+              <div className="stat-box stat-box-featured">
                 <div className="stat-label">5K Prediction</div>
-                <div className="stat-value">{prediction.predicted5kFormatted}</div>
+                <div className="stat-value stat-value-accent">{prediction.predicted5kFormatted}</div>
               </div>
               <div className="stat-box">
                 <div className="stat-label">10K Prediction</div>
@@ -221,33 +247,39 @@ export default function ResultsPage() {
                 <div className="stat-value">{prediction.predictedHalfMarathonFormatted}</div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <div className="card">
-            <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>Training Pace Zones</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Zone</th>
-                  <th>Name</th>
-                  <th>Target Pace</th>
-                  <th>Purpose</th>
-                </tr>
-              </thead>
-              <tbody>
-                {prediction.trainingPaceZones.map((zone) => (
-                  <tr key={zone.zone}>
-                    <td>
-                      <span className="pill">{zone.zone}</span>
-                    </td>
-                    <td>{zone.name}</td>
-                    <td style={{ fontWeight: 700 }}>{zone.paceFormatted}</td>
-                    <td className="muted">{zone.description}</td>
+          <section className="card">
+            <h2 className="section-title" style={{ marginBottom: '0.6rem' }}>
+              Training Pace Zones
+            </h2>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Zone</th>
+                    <th>Name</th>
+                    <th>Target Pace</th>
+                    <th>Purpose</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {prediction.trainingPaceZones.map((zone) => (
+                    <tr key={zone.zone}>
+                      <td>
+                        <span className="pill">{zone.zone}</span>
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{zone.name}</td>
+                      <td className="mono-num" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                        {zone.paceFormatted}
+                      </td>
+                      <td className="muted">{zone.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </>
       )}
     </div>

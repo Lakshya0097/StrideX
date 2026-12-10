@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteActivityById, fetchActivities } from '../api/client';
+import { IconHistory, IconUpload } from '../components/Icons';
 
 export default function HistoryPage() {
   const [pageData, setPageData] = useState(null);
@@ -37,16 +38,22 @@ export default function HistoryPage() {
 
   return (
     <div className="container">
-      <div className="card">
-        <div className="row-between" style={{ marginBottom: '1rem' }}>
+      <section className="card">
+        <div className="row-between" style={{ marginBottom: '1.25rem' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Activity History</h1>
-            <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+            <div className="eyebrow">
+              <IconHistory size={14} />
+              Training Log
+            </div>
+            <h1 className="page-title" style={{ marginTop: 0 }}>
+              Activity History
+            </h1>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
               Paginated &amp; sortable log of uploaded GPX runs and Riegel race predictions.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <select
               aria-label="Sort activities"
               value={sort}
@@ -63,7 +70,8 @@ export default function HistoryPage() {
               <option value="elevationGainMeters,desc">Elevation Gain (Highest)</option>
             </select>
             <Link to="/upload" className="btn btn-primary">
-              + Upload GPX
+              <IconUpload size={15} />
+              Upload GPX
             </Link>
           </div>
         </div>
@@ -78,47 +86,59 @@ export default function HistoryPage() {
           </div>
         ) : (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Date</th>
-                  <th>Distance</th>
-                  <th>Duration</th>
-                  <th>Avg Pace</th>
-                  <th>5K Pred</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageData.content.map((act) => (
-                  <tr key={act.id}>
-                    <td>
-                      <Link to={`/activities/${act.id}`} state={{ activity: act }} style={{ fontWeight: 600 }}>
-                        {act.title}
-                      </Link>
-                    </td>
-                    <td className="muted">{new Date(act.activityDate).toLocaleDateString()}</td>
-                    <td>{act.distanceKm.toFixed(2)} km</td>
-                    <td>{act.durationFormatted}</td>
-                    <td>{act.averagePaceFormatted}</td>
-                    <td>{act.prediction?.predicted5kFormatted || '—'}</td>
-                    <td style={{ display: 'flex', gap: '0.4rem' }}>
-                      <Link to={`/activities/${act.id}`} state={{ activity: act }} className="btn btn-secondary">
-                        View
-                      </Link>
-                      <button
-                        type="button"
-                        className="btn btn-danger"
-                        onClick={() => handleDelete(act.id)}
-                      >
-                        Delete
-                      </button>
-                    </td>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Date</th>
+                    <th>Distance</th>
+                    <th>Duration</th>
+                    <th>Avg Pace</th>
+                    <th>5K Pred</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {pageData.content.map((act) => (
+                    <tr key={act.id}>
+                      <td>
+                        <Link
+                          to={`/activities/${act.id}`}
+                          state={{ activity: act }}
+                          style={{ fontWeight: 700, color: 'var(--text)' }}
+                        >
+                          {act.title}
+                        </Link>
+                      </td>
+                      <td className="muted">{new Date(act.activityDate).toLocaleDateString()}</td>
+                      <td className="mono-num" style={{ fontWeight: 600 }}>
+                        {act.distanceKm.toFixed(2)} km
+                      </td>
+                      <td className="mono-num">{act.durationFormatted}</td>
+                      <td className="mono-num">{act.averagePaceFormatted}</td>
+                      <td className="mono-num" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                        {act.prediction?.predicted5kFormatted || '—'}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '0.45rem' }}>
+                          <Link to={`/activities/${act.id}`} state={{ activity: act }} className="btn btn-secondary">
+                            View
+                          </Link>
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            onClick={() => handleDelete(act.id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <div className="row-between" style={{ marginTop: '1.25rem' }}>
               <span className="muted" style={{ fontSize: '0.88rem' }}>
@@ -145,7 +165,7 @@ export default function HistoryPage() {
             </div>
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }
