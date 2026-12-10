@@ -20,7 +20,7 @@ I run and wanted to see what I could do with the data from my own runs. Apps lik
 
 | Login | Upload and results | History and trend |
 | :---: | :---: | :---: |
-| ![](docs/screenshots/stridex-auth.png) | ![](docs/screenshots/stridex-results-map.png) | ![](docs/screenshots/stridex-profile-trend.png) |
+| ![](Auth.png) | ![](upload.png) | ![](performance.png) |
 
 ## Tech used
 
