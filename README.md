@@ -2,13 +2,13 @@
 
 StrideX is a running web app. You upload a GPX file from a run and it shows your distance, pace and elevation gain, draws the route on a map, and guesses what time you could run for 5K, 10K and a half marathon.
 
-Live demo: add your Vercel link here (the backend is on Render's free plan, so the first load can take about a minute)
+https://stride-x-chi.vercel.app
 
-![Results page](docs/screenshots/stridex-results-map.png)
+![Results page](result.png)
 
 ## Why I made this
 
-[Write 2 or 3 lines about why you made it, in your own words.]
+I run and wanted to see what I could do with the data from my own runs. Apps like Strava show a lot of numbers but not how they are calculated, so I decided to build my own version and learn how it works. It also gave me a reason to practise Spring Boot, React and login security on something I actually care about.
 
 ## What it does
 
