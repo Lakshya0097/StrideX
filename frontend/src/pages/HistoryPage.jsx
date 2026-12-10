@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteActivityById, fetchActivities } from '../api/client';
 
@@ -9,7 +9,7 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  async function load(targetPage = page, targetSort = sort) {
+  const load = useCallback(async (targetPage = page, targetSort = sort) => {
     setLoading(true);
     setError('');
     try {
@@ -20,11 +20,11 @@ export default function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, sort]);
 
   useEffect(() => {
     load(page, sort);
-  }, [page, sort]);
+  }, [load, page, sort]);
 
   async function handleDelete(id) {
     try {

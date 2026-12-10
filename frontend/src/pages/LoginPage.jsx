@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
+
 export default function LoginPage() {
   const { athlete, login, register } = useAuth();
   const navigate = useNavigate();
@@ -17,8 +19,31 @@ export default function LoginPage() {
     return <Navigate to="/upload" replace />;
   }
 
+  function validateForm() {
+    if (!email.trim() || !email.includes('@')) {
+      return 'Please enter a valid email address';
+    }
+    if (mode === 'register') {
+      if (name.trim().length < 2) {
+        return 'Athlete name must be at least 2 characters';
+      }
+      if (password.length < 8 || !PASSWORD_PATTERN.test(password)) {
+        return 'Password must be at least 8 characters and include uppercase, lowercase, and a digit';
+      }
+    } else if (!password) {
+      return 'Password is required';
+    }
+    return '';
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
+    const validationError = validateForm();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setError('');
     setSubmitting(true);
     try {
@@ -48,9 +73,13 @@ export default function LoginPage() {
           Upload GPX runs, compute Haversine distance &amp; pace, and predict 5K, 10K, and Half Marathon race times.
         </p>
 
-        {error && <div className="alert-error">{error}</div>}
+        {error && (
+          <div className="alert-error" role="alert">
+            {error}
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           {mode === 'register' && (
             <div className="form-group">
               <label htmlFor="name">Athlete Name</label>
@@ -84,10 +113,10 @@ export default function LoginPage() {
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={mode === 'register' ? 8 : 1}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
+              placeholder={mode === 'register' ? 'Min 8 chars, upper/lower/digit' : 'Enter your password'}
             />
           </div>
 

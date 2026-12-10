@@ -109,3 +109,17 @@ export async function deleteActivityById(id) {
   });
   return parseResponse(res);
 }
+
+export async function fetchHistoricalPredictions() {
+  const res = await fetch(`${API_BASE_URL}/api/v1/athlete/me/predictions`, {
+    headers: authHeaders()
+  });
+  return parseResponse(res);
+}
+
+export async function fetchPerformanceTrend() {
+  const res = await fetch(`${API_BASE_URL}/api/v1/athlete/me/trend`, {
+    headers: authHeaders()
+  });
+  return parseResponse(res);
+}

@@ -1,5 +1,6 @@
 package com.stridex.service;
 
+import com.stridex.dto.RoutePointDto;
 import com.stridex.exception.InvalidGpxException;
 import com.stridex.model.GpxMetrics;
 import com.stridex.model.ParsedGpx;
@@ -9,10 +10,13 @@ import com.stridex.util.PaceUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class GpxMetricsCalculator {
+
+    public static final int MAX_ROUTE_POINTS = 500;
 
     public GpxMetrics computeMetrics(ParsedGpx parsedGpx) {
         List<TrackPoint> points = parsedGpx.trackPoints();
@@ -20,6 +24,7 @@ public class GpxMetricsCalculator {
             throw new InvalidGpxException("At least 2 trackpoints are required to compute metrics");
         }
 
+        double[] cumulativeDistances = new double[points.size()];
         double totalDistanceMeters = 0.0;
         double elevationGainMeters = 0.0;
 
@@ -31,6 +36,7 @@ public class GpxMetricsCalculator {
                     prev.latitude(), prev.longitude(),
                     curr.latitude(), curr.longitude()
             );
+            cumulativeDistances[i] = roundTwoDecimals(totalDistanceMeters);
 
             if (prev.elevationMeters() != null && curr.elevationMeters() != null) {
                 double deltaEle = curr.elevationMeters() - prev.elevationMeters();
@@ -53,6 +59,7 @@ public class GpxMetricsCalculator {
         }
 
         double avgPaceSecondsPerKm = PaceUtils.computeAveragePaceSecondsPerKm(totalDistanceMeters, durationSeconds);
+        List<RoutePointDto> downsampledRoute = downsampleRoutePoints(points, cumulativeDistances, MAX_ROUTE_POINTS);
 
         return new GpxMetrics(
                 parsedGpx.trackName(),
@@ -61,8 +68,42 @@ public class GpxMetricsCalculator {
                 roundTwoDecimals(totalDistanceMeters),
                 durationSeconds,
                 roundTwoDecimals(avgPaceSecondsPerKm),
-                roundTwoDecimals(elevationGainMeters)
+                roundTwoDecimals(elevationGainMeters),
+                downsampledRoute
         );
+    }
+
+    List<RoutePointDto> downsampleRoutePoints(
+            List<TrackPoint> points,
+            double[] cumulativeDistances,
+            int maxPoints) {
+        int total = points.size();
+        if (total <= maxPoints) {
+            List<RoutePointDto> all = new ArrayList<>(total);
+            for (int i = 0; i < total; i++) {
+                all.add(toRoutePoint(points.get(i), cumulativeDistances[i]));
+            }
+            return List.copyOf(all);
+        }
+
+        int targetCount = Math.max(2, maxPoints);
+        List<RoutePointDto> sampled = new ArrayList<>(targetCount);
+        double step = (double) (total - 1) / (targetCount - 1);
+        int lastSelectedIndex = -1;
+
+        for (int i = 0; i < targetCount; i++) {
+            int index = (i == targetCount - 1) ? total - 1 : (int) Math.round(i * step);
+            if (index > lastSelectedIndex) {
+                sampled.add(toRoutePoint(points.get(index), cumulativeDistances[index]));
+                lastSelectedIndex = index;
+            }
+        }
+        return List.copyOf(sampled);
+    }
+
+    private RoutePointDto toRoutePoint(TrackPoint point, double cumulativeDistanceMeters) {
+        Double elevation = point.elevationMeters() != null ? roundTwoDecimals(point.elevationMeters()) : null;
+        return new RoutePointDto(point.latitude(), point.longitude(), elevation, cumulativeDistanceMeters);
     }
 
     private double roundTwoDecimals(double value) {

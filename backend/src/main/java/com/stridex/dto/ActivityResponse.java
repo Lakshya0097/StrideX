@@ -1,6 +1,7 @@
 package com.stridex.dto;
 
 import java.time.Instant;
+import java.util.List;
 
 public record ActivityResponse(
         Long id,
@@ -15,6 +16,7 @@ public record ActivityResponse(
         double averagePaceSecondsPerKm,
         String averagePaceFormatted,
         double elevationGainMeters,
+        List<RoutePointDto> routePoints,
         PredictionResponse prediction,
         Instant createdAt,
         Instant updatedAt

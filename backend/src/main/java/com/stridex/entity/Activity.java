@@ -57,6 +57,9 @@ public class Activity extends BaseAuditableEntity {
     @Column(name = "elevation_gain_meters", nullable = false)
     private double elevationGainMeters;
 
+    @Column(name = "route_points_json", columnDefinition = "LONGTEXT")
+    private String routePointsJson;
+
     @OneToOne(mappedBy = "activity", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Prediction prediction;
 
@@ -141,6 +144,14 @@ public class Activity extends BaseAuditableEntity {
 
     public void setElevationGainMeters(double elevationGainMeters) {
         this.elevationGainMeters = elevationGainMeters;
+    }
+
+    public String getRoutePointsJson() {
+        return routePointsJson;
+    }
+
+    public void setRoutePointsJson(String routePointsJson) {
+        this.routePointsJson = routePointsJson;
     }
 
     public Prediction getPrediction() {

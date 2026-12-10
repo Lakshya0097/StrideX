@@ -264,3 +264,11 @@ th {
   background: rgba(56, 189, 248, 0.15);
   color: var(--accent);
 }
+
+.map-container {
+  height: 320px;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}

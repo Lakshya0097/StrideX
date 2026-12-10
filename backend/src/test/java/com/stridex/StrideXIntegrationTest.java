@@ -100,6 +100,8 @@ class StrideXIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Cubbon Park 5K"))
+                .andExpect(jsonPath("$.routePoints.length()").value(3))
+                .andExpect(jsonPath("$.routePoints[0].cumulativeDistanceMeters").value(0.0))
                 .andExpect(jsonPath("$.prediction.basisLabel").value("this run"))
                 .andExpect(jsonPath("$.prediction.predicted5kSeconds").isNumber())
                 .andExpect(jsonPath("$.prediction.trainingPaceZones.length()").value(5));

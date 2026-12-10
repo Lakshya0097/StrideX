@@ -3,10 +3,11 @@ import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import HistoryPage from './pages/HistoryPage';
 import LoginPage from './pages/LoginPage';
+import ProfilePage from './pages/ProfilePage';
 import ResultsPage from './pages/ResultsPage';
 import UploadPage from './pages/UploadPage';
 
-function ProtectedRoute({ children }) {
+export function ProtectedRoute({ children }) {
   const { athlete, loading } = useAuth();
   if (loading) {
     return (
@@ -46,6 +47,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <HistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />

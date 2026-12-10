@@ -20,6 +20,7 @@ export default function Navbar() {
         <nav className="nav-links">
           <NavLink to="/upload">Upload GPX</NavLink>
           <NavLink to="/history">Activity History</NavLink>
+          <NavLink to="/profile">Performance Profile</NavLink>
           <span className="muted" style={{ fontSize: '0.85rem' }}>
             {athlete.name}
           </span>

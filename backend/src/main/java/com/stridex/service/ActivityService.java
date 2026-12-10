@@ -1,8 +1,12 @@
 package com.stridex.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stridex.dto.ActivityResponse;
 import com.stridex.dto.PagedResponse;
 import com.stridex.dto.PredictionResponse;
+import com.stridex.dto.RoutePointDto;
 import com.stridex.entity.Activity;
 import com.stridex.entity.Athlete;
 import com.stridex.entity.Prediction;
@@ -14,6 +18,7 @@ import com.stridex.repository.AthleteRepository;
 import com.stridex.util.PaceUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -22,12 +27,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Set;
 
 @Service
 public class ActivityService {
 
     private static final Logger log = LoggerFactory.getLogger(ActivityService.class);
+    private static final TypeReference<List<RoutePointDto>> ROUTE_POINTS_TYPE = new TypeReference<>() {};
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
             "activityDate",
             "createdAt",
@@ -43,6 +50,7 @@ public class ActivityService {
     private final GpxParserService gpxParserService;
     private final GpxMetricsCalculator gpxMetricsCalculator;
     private final RiegelPredictionService riegelPredictionService;
+    private final ObjectMapper objectMapper;
 
     public ActivityService(
             AthleteRepository athleteRepository,
@@ -50,11 +58,30 @@ public class ActivityService {
             GpxParserService gpxParserService,
             GpxMetricsCalculator gpxMetricsCalculator,
             RiegelPredictionService riegelPredictionService) {
+        this(
+                athleteRepository,
+                activityRepository,
+                gpxParserService,
+                gpxMetricsCalculator,
+                riegelPredictionService,
+                new ObjectMapper()
+        );
+    }
+
+    @Autowired
+    public ActivityService(
+            AthleteRepository athleteRepository,
+            ActivityRepository activityRepository,
+            GpxParserService gpxParserService,
+            GpxMetricsCalculator gpxMetricsCalculator,
+            RiegelPredictionService riegelPredictionService,
+            ObjectMapper objectMapper) {
         this.athleteRepository = athleteRepository;
         this.activityRepository = activityRepository;
         this.gpxParserService = gpxParserService;
         this.gpxMetricsCalculator = gpxMetricsCalculator;
         this.riegelPredictionService = riegelPredictionService;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
@@ -78,6 +105,7 @@ public class ActivityService {
         activity.setDurationSeconds(metrics.durationSeconds());
         activity.setAveragePaceSecondsPerKm(metrics.averagePaceSecondsPerKm());
         activity.setElevationGainMeters(metrics.elevationGainMeters());
+        activity.setRoutePointsJson(serializeRoutePoints(metrics.routePoints()));
         activity.attachPrediction(prediction);
 
         Activity saved = activityRepository.save(activity);
@@ -177,9 +205,33 @@ public class ActivityService {
                 activity.getAveragePaceSecondsPerKm(),
                 PaceUtils.formatPacePerKm(activity.getAveragePaceSecondsPerKm()),
                 activity.getElevationGainMeters(),
+                deserializeRoutePoints(activity.getRoutePointsJson()),
                 predictionResponse,
                 activity.getCreatedAt(),
                 activity.getUpdatedAt()
         );
+    }
+
+    private String serializeRoutePoints(List<RoutePointDto> routePoints) {
+        if (routePoints == null || routePoints.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(routePoints);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to serialize route points", ex);
+        }
+    }
+
+    private List<RoutePointDto> deserializeRoutePoints(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(json, ROUTE_POINTS_TYPE);
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to deserialize route points JSON: {}", ex.getMessage());
+            return List.of();
+        }
     }
 }
